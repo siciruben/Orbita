@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; connect-src 'none'; object-src 'none'">
+<title>Workspace Hub</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="drag side-drag"></div>
+    <div class="brand">
+      <div class="brand-mark"><img src="logo.svg" alt=""></div>
+      <div><div class="brand-name">Workspace Hub</div><div class="brand-sub">Il tuo spazio digitale</div></div>
+    </div>
+    <nav id="nav" aria-label="Ambienti"></nav>
+    <div class="side-bottom">
+      <button id="openPalette"><span class="ico" data-i="search" data-s="17"></span><span>Cerca rapido</span><kbd>⌘K</kbd></button>
+      <button id="openSettings"><span class="ico" data-i="sliders" data-s="17"></span><span>Impostazioni</span></button>
+      <button id="quitApp"><span class="ico" data-i="power" data-s="17"></span><span>Esci completamente</span></button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div class="drag main-drag"></div>
+    <header class="main-head">
+      <div class="head-text">
+        <h1 id="pageTitle"></h1>
+        <p id="pageSubtitle"></p>
+      </div>
+      <div class="head-tools">
+        <label class="searchbox"><span data-i="search" data-s="16"></span><input id="search" type="search" placeholder="Cerca workspace…" aria-label="Cerca workspace" autocomplete="off"><kbd>⌘F</kbd></label>
+        <div class="view-toggle" id="viewToggle" role="group" aria-label="Vista">
+          <button data-view="dashboard" title="Schede" aria-label="Vista schede"><span data-i="cards" data-s="16"></span></button>
+          <button data-view="grid" title="Icone" aria-label="Vista icone"><span data-i="grid" data-s="16"></span></button>
+          <button data-view="list" title="Elenco" aria-label="Vista elenco"><span data-i="list" data-s="16"></span></button>
+        </div>
+        <button class="ghost-btn" id="editEnvironment" title="Modifica ambiente" aria-label="Modifica ambiente"><span data-i="pen" data-s="15"></span>Ambiente</button>
+        <button class="primary" id="addWorkspace"><span data-i="plus" data-s="16"></span>Aggiungi</button>
+      </div>
+    </header>
+    <div id="chips" class="chips"></div>
+    <div id="content"></div>
+    <p class="footer-note">Ogni workspace ha una sessione isolata · I dati restano su questo Mac</p>
+  </main>
+</div>
+
+<div id="modalRoot" hidden></div>
+<div id="paletteRoot" hidden></div>
+<div id="menuRoot"></div>
+<div id="toasts" aria-live="polite"></div>
+<script src="renderer.js"></script>
+</body>
+</html>
