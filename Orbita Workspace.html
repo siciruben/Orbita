@@ -1,0 +1,777 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Orbita Workspace</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: barra laterale di ambienti (le "orbite") + area di lavoro; sotto i 760px la barra diventa una fascia in alto. */
+:root{
+  --font-display:"Space Grotesk",ui-rounded,system-ui,sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#f5f1ec;--surface:#fffdfa;--surface2:#faf6f1;--ink:#1d1916;--muted:#6f665f;--faint:#9d938a;
+  --line:#e6ddd3;--hover:#efe7de;--accent:#e8622a;--accent-d:#d4521c;--accent-ink:#a8431a;--soft:#fbe4d6;
+  --ok:#2f9e57;--danger:#c0432f;--on-accent:#fff;--shadow:0 1px 2px #5a3a2214,0 8px 24px #5a3a2212;--shadow-lg:0 24px 70px #2a140a38;--scrim:#2a1a1270;
+  --ring:#e8622a22;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15110f;--surface:#1f1a17;--surface2:#272120;--ink:#f2ebe4;--muted:#a89d93;--faint:#7b7168;
+  --line:#352e29;--hover:#2b2420;--accent:#f57a40;--accent-d:#ff8b55;--accent-ink:#ffb08a;--soft:#3a2418;
+  --ok:#5cc47a;--danger:#ee7a66;--on-accent:#1d0f07;--shadow:0 1px 2px #0006,0 8px 24px #0005;--shadow-lg:0 24px 70px #000b;--scrim:#000a;
+  --ring:#f57a4030;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15110f;--surface:#1f1a17;--surface2:#272120;--ink:#f2ebe4;--muted:#a89d93;--faint:#7b7168;
+  --line:#352e29;--hover:#2b2420;--accent:#f57a40;--accent-d:#ff8b55;--accent-ink:#ffb08a;--soft:#3a2418;
+  --ok:#5cc47a;--danger:#ee7a66;--on-accent:#1d0f07;--shadow:0 1px 2px #0006,0 8px 24px #0005;--shadow-lg:0 24px 70px #000b;--scrim:#000a;
+  --ring:#f57a4030;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:var(--ink)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+kbd{font:600 10px/1 var(--font-body);color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:3px 5px}
+.i{display:block;flex-shrink:0}
+
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:22px 14px 14px max(14px,env(safe-area-inset-left,0px));border-right:1px solid var(--line);background:var(--surface2);overflow:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 18px}
+.brand svg{width:40px;height:40px;flex-shrink:0;filter:drop-shadow(0 3px 6px #7a2c0a30)}
+.brand b{display:block;font:700 16px/1.1 var(--font-display);letter-spacing:-.3px}
+.brand span{font-size:11px;color:var(--muted)}
+#nav{display:flex;flex-direction:column;gap:1px;flex:1;min-height:0}
+.label{font:600 10px/1 var(--font-body);letter-spacing:1.4px;text-transform:uppercase;color:var(--faint);padding:16px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:11px;text-align:left}
+.nav-item:hover{background:var(--hover)}
+.nav-item.active{background:var(--soft);color:var(--accent-ink);font-weight:600}
+.nav-item.drop{outline:2px dashed var(--accent);outline-offset:-2px}
+.nav-item.subtle{color:var(--muted);font-size:13px}
+.ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;color:var(--c,var(--muted));background:color-mix(in srgb,var(--c,var(--muted)) 16%,transparent)}
+.nav-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.count{font-size:11px;color:var(--muted);background:var(--hover);border-radius:20px;padding:1px 8px}
+.nav-item.active .count{background:color-mix(in srgb,var(--surface) 60%,transparent);color:inherit}
+.side-foot{border-top:1px solid var(--line);padding-top:10px;margin-top:8px;display:grid;gap:2px}
+.side-foot button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--muted);text-align:left}
+.side-foot button:hover{background:var(--hover);color:var(--ink)}
+.side-foot kbd{margin-left:auto}
+.sync{display:flex;align-items:center;gap:8px;padding:8px 10px 0;font-size:11.5px;color:var(--faint)}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--faint);flex-shrink:0}
+.sync[data-s="cloud"] i{background:var(--ok)}
+.sync[data-s="error"] i,.sync[data-s="slow"] i{background:var(--danger)}
+
+main{min-width:0;padding:28px max(32px,env(safe-area-inset-right,0px)) 40px 36px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 20px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{margin:0;font:700 32px/1.1 var(--font-display);letter-spacing:-1.2px;display:flex;align-items:center;gap:12px;text-wrap:balance}
+.head h1 .hico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.head p{margin:6px 0 0;color:var(--muted)}
+.tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 11px;width:240px;color:var(--muted)}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+.search input{border:0;outline:0;background:none;width:100%;min-width:0}
+.seg{display:flex;padding:3px;background:var(--hover);border-radius:11px;gap:2px}
+.seg button{border:0;background:none;border-radius:8px;padding:6px 10px;color:var(--muted);display:grid;place-items:center}
+.seg button.on{background:var(--surface);color:var(--accent-ink);box-shadow:0 1px 5px #0002}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:11px;padding:9px 13px;font-weight:600}
+.btn:hover{color:var(--ink);background:var(--hover)}
+.btn.primary{border:0;background:var(--accent);color:var(--on-accent);padding:10px 16px}
+.btn.primary:hover{background:var(--accent-d)}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent);background:none}
+.btn.danger-solid{border:0;background:var(--danger);color:#fff}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:-4px 0 18px}
+.chips:empty{display:none}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:20px;padding:5px 13px;font-size:12.5px;font-weight:500}
+.chip:hover{background:var(--hover);color:var(--ink)}
+.chip.on{background:var(--soft);border-color:transparent;color:var(--accent-ink)}
+.chip small{opacity:.7;margin-left:4px}
+
+.section{margin:0 0 30px}
+.section h2{margin:0 0 12px;font:600 15px/1.2 var(--font-display);display:flex;align-items:baseline;gap:10px}
+.section h2 span{font:400 12px var(--font-body);color:var(--muted)}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:150px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.card.dragging{opacity:.4}
+.card.drop-before{box-shadow:-6px 0 0 -1px var(--accent),var(--shadow)}
+.tile{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;font:700 19px var(--font-display);color:var(--c);background:color-mix(in srgb,var(--c) 15%,var(--surface));margin-bottom:12px}
+.card h3{margin:0;font:600 16px/1.25 var(--font-display);letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlink::after{content:"";position:absolute;inset:0;border-radius:16px}
+.card .sub{margin:0;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{margin-top:auto;padding-top:12px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11px;color:var(--muted);background:var(--hover);border-radius:20px;padding:2px 9px}
+.card .tl{position:absolute;top:10px;right:10px;display:flex;gap:2px;z-index:2;opacity:.6;transition:opacity .15s}
+.card:hover .tl,.card:focus-within .tl{opacity:1}
+.card .tl button{border:0;background:none;color:var(--muted);padding:6px;border-radius:8px;display:grid;place-items:center}
+.card .tl button:hover{background:var(--hover);color:var(--ink)}
+.star svg{fill:none}.card .tl .star.on{color:#d99a0b}.star.on svg{fill:currentColor}
+.icons{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px}
+.icons .card{align-items:center;text-align:center;min-height:132px;padding:16px 8px 12px}
+.icons .tile{width:64px;height:64px;border-radius:19px;font-size:22px}
+.icons .card h3{width:100%;font-size:13px}
+.icons .sub,.icons .meta{display:none}
+.icons .card .tl{top:4px;right:4px}
+.rows{grid-template-columns:1fr;gap:8px}
+.rows .card{flex-direction:row;align-items:center;min-height:0;padding:10px 14px;gap:14px;box-shadow:none}
+.rows .tile{width:40px;height:40px;border-radius:12px;font-size:15px;margin:0}
+.rows .txt{flex:1;min-width:0}
+.rows .meta{margin:0;padding:0;order:2;margin-right:70px}
+.rows .card .tl{top:50%;transform:translateY(-50%)}
+.txt{min-width:0}
+
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--surface);padding:26px 28px;margin-bottom:26px}
+.hero svg.rings{position:absolute;right:-60px;top:50%;transform:translateY(-50%);width:420px;height:420px;color:var(--accent);opacity:.5;pointer-events:none}
+.hero h2{position:relative;margin:0 0 4px;font:700 22px var(--font-display);letter-spacing:-.5px}
+.hero p{position:relative;margin:0;color:var(--muted);max-width:46ch}
+.envs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.env{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+.env:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.env .row{display:flex;gap:11px;align-items:center}
+.env .ico{width:36px;height:36px;border-radius:11px}
+.env b{font:600 15px var(--font-display)}
+.env .s{color:var(--muted);font-size:12px}
+.dots{display:flex;gap:6px;min-height:20px;flex-wrap:wrap}
+.dots i{width:20px;height:20px;border-radius:7px;background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--c);display:grid;place-items:center;font:700 9px var(--font-display);font-style:normal}
+.empty{border:1.5px dashed color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:20px;background:var(--surface2);padding:38px 24px;text-align:center}
+.empty h2{margin:0;font:700 20px var(--font-display)}
+.empty p{color:var(--muted);margin:6px auto 18px;max-width:46ch}
+.empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.sg-l{margin-top:22px;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:1.2px}
+.sg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:620px;margin:10px auto 0}
+.note{margin:34px 0 0;text-align:center;color:var(--faint);font-size:11.5px}
+
+#modalRoot .back,#paletteRoot .back{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;padding:20px;z-index:20}
+#paletteRoot .back{place-items:start center;padding-top:12vh}
+.modal{width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow-lg)}
+.modal h2{margin:0 0 4px;font:700 20px var(--font-display);letter-spacing:-.3px}
+.lead{margin:0 0 12px;color:var(--muted)}
+.field{display:block;margin:12px 0}
+.field>span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.field input[type=text],.field select{width:100%;border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:10px 12px;outline:0}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);background:var(--c);box-shadow:0 0 0 1px var(--line);padding:0}
+.sw.on{box-shadow:0 0 0 2.5px var(--c)}
+.swatches input[type=color]{width:30px;height:30px;padding:0;border:0;background:none;border-radius:50%}
+.syms{display:flex;gap:6px;flex-wrap:wrap}
+.syms button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);display:grid;place-items:center}
+.syms button.on{background:var(--soft);border-color:var(--accent);color:var(--accent-ink)}
+.err{color:var(--danger);font-size:12.5px;min-height:18px;margin-top:6px}
+.actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;flex-wrap:wrap}
+.actions .r{display:flex;gap:8px;margin-left:auto}
+.set{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set:last-of-type{border-bottom:0}
+.set b{display:block;font-weight:600}
+.set small{color:var(--muted)}
+.set .acts{display:flex;gap:8px;flex-wrap:wrap}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0;color:var(--muted);font-size:13px}
+.keys dt{justify-self:end}.keys dd{margin:0}
+.pal{width:min(600px,100%);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden}
+.pal input{width:100%;border:0;outline:0;background:none;padding:18px 20px;font-size:17px;border-bottom:1px solid var(--line)}
+.pl{max-height:min(380px,50vh);overflow:auto;padding:6px}
+.pi{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;cursor:pointer}
+.pi.sel{background:var(--soft)}
+.pi .m{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 11px var(--font-display);color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--surface));flex-shrink:0}
+.pi .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi .s{color:var(--muted);font-size:12px}
+.pe{padding:26px;text-align:center;color:var(--muted)}
+.pf{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px}
+.pop{position:fixed;z-index:30;min-width:210px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:5px;box-shadow:var(--shadow-lg)}
+.pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 11px;border-radius:8px}
+.pop button:hover,.pop button:focus-visible{background:var(--hover);outline:0}
+.pop button.del{color:var(--danger)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+#toasts{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:12px;box-shadow:var(--shadow-lg);font-weight:500}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-right:0;border-bottom:1px solid var(--line);gap:8px}
+  .brand{padding:0 8px 0 0}.brand span{display:none}
+  #nav{flex-direction:row;overflow-x:auto;order:3;width:100%;flex:none;padding-bottom:2px}
+  .label,.nav-item .count{display:none}
+  .nav-item{width:auto;white-space:nowrap;flex-shrink:0;padding:6px 10px}
+  .side-foot{border:0;margin:0 0 0 auto;padding:0;display:flex}
+  .side-foot button span.lb,.side-foot kbd,.sync{display:none}
+  main{padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+  .head h1{font-size:26px}.search{width:100%}.tools{width:100%}.search{flex:1}
+  .hero{padding:20px}.hero svg.rings{opacity:.25}
+  .two{grid-template-columns:1fr}
+  .rows .meta{display:none}
+}
+</style>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="100 100 824 824" aria-hidden="true"><defs><linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34261f"/><stop offset="1" stop-color="#16110e"/></linearGradient><linearGradient id="lg-gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#lg-bg)"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#lg-gl)"/><rect x="103" y="103" width="818" height="818" rx="182" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="6"/><g stroke="#fff" stroke-opacity=".35" stroke-width="30" stroke-linecap="round"><line x1="512" y1="512" x2="512" y2="280"/><line x1="512" y1="512" x2="713" y2="628"/><line x1="512" y1="512" x2="311" y2="628"/></g><circle cx="512" cy="280" r="74" fill="#ffb27d"/><circle cx="713" cy="628" r="74" fill="#ffd9a8"/><circle cx="311" cy="628" r="74" fill="#ff9a6a"/><circle cx="512" cy="512" r="112" fill="#ed6b32"/><circle cx="512" cy="512" r="112" fill="url(#lg-gl)"/></svg>
+      <div><b>Orbita Workspace</b><span>Il tuo spazio digitale</span></div>
+    </div>
+    <nav id="nav" aria-label="Ambienti"></nav>
+    <div class="side-foot">
+      <button id="btnPalette"><span data-i="search" data-s="17"></span><span class="lb">Cerca rapido</span><kbd id="kPal">Ctrl K</kbd></button>
+      <button id="btnSettings"><span data-i="sliders" data-s="17"></span><span class="lb">Impostazioni</span></button>
+      <div class="sync" id="sync" data-s="local"><i></i><span id="syncTxt">Solo in questo browser</span></div>
+    </div>
+  </aside>
+  <main>
+    <header class="head">
+      <div><h1 id="title"></h1><p id="subtitle"></p></div>
+      <div class="tools">
+        <label class="search"><span data-i="search" data-s="16"></span><input id="search" type="search" placeholder="Cerca workspace…" aria-label="Cerca workspace" autocomplete="off"></label>
+        <div class="seg" id="viewSeg" role="group" aria-label="Vista">
+          <button data-view="dashboard" title="Schede" aria-label="Vista schede"><span data-i="cards" data-s="16"></span></button>
+          <button data-view="grid" title="Icone" aria-label="Vista icone"><span data-i="grid" data-s="16"></span></button>
+          <button data-view="list" title="Elenco" aria-label="Vista elenco"><span data-i="list" data-s="16"></span></button>
+        </div>
+        <button class="btn" id="btnEditEnv" aria-label="Modifica ambiente"><span data-i="pen" data-s="15"></span>Ambiente</button>
+        <button class="btn primary" id="btnAdd"><span data-i="plus" data-s="16"></span>Aggiungi</button>
+      </div>
+    </header>
+    <div class="chips" id="chips"></div>
+    <div id="content"></div>
+    <p class="note">I workspace si aprono in una nuova scheda del browser · La configurazione resta nel tuo account</p>
+  </main>
+</div>
+<div id="modalRoot" hidden></div>
+<div id="paletteRoot" hidden></div>
+<div id="menuRoot"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+const STORE_KEY = 'orbita-workspace-v2';
+const COLORS = ['#e8622a', '#d6407a', '#8a6bc4', '#4a87cc', '#2a9d98', '#4a9e58', '#c99414', '#6b7280'];
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+const MOD = IS_MAC ? '⌘' : 'Ctrl';
+
+const P = {
+  home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9 6.7 19.6l1-5.8L3.5 9.7l5.9-.9z"/>',
+  dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  cards: '<rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/>',
+  diamond: '<path d="M12 3l9 9-9 9-9-9z"/>',
+  sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+  bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+};
+const ENV_ICONS = ['sun', 'briefcase', 'diamond', 'sparkle', 'layers', 'book', 'flag', 'heart', 'bolt', 'home', 'cloud', 'globe'];
+const svg = (n, s = 18) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+
+const EXAMPLES = [
+  { n: 'Gmail', u: 'https://mail.google.com', g: 'Comunicazione', e: 0 },
+  { n: 'Google Calendar', u: 'https://calendar.google.com', g: 'Comunicazione', e: 0 },
+  { n: 'WhatsApp Web', u: 'https://web.whatsapp.com', g: 'Comunicazione', e: 0 },
+  { n: 'Claude', u: 'https://claude.ai', g: 'AI', e: 1 },
+  { n: 'ChatGPT', u: 'https://chatgpt.com', g: 'AI', e: 1 },
+  { n: 'Notion', u: 'https://www.notion.so', g: 'Documenti', e: 1 },
+  { n: 'Google Drive', u: 'https://drive.google.com', g: 'Documenti', e: 1 },
+  { n: 'GitHub', u: 'https://github.com', g: 'Progetti', e: 2 }
+];
+
+/* ───── utilità ───── */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = (p = 'ws') => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+const str = (v, n) => String(v ?? '').trim().slice(0, n);
+const sym = (v, n) => Array.from(String(v ?? '').trim()).slice(0, n).join('');
+const hexColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '');
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+const initials = (n) => Array.from((n || 'W').trim()).slice(0, 2).join('').toUpperCase();
+function cleanUrl(raw) {
+  raw = String(raw || '').trim();
+  if (!raw) return null;
+  if (!/^https?:\/\//i.test(raw)) {
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) return null;
+    raw = (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:|\/|$)/i.test(raw) ? 'http://' : 'https://') + raw;
+  }
+  try { const u = new URL(raw); return ['http:', 'https:'].includes(u.protocol) && u.hostname ? u.toString() : null; } catch { return null; }
+}
+
+/* ───── modello dati ───── */
+function starter() {
+  return { version: 2, view: 'dashboard', environments: [
+    { id: 'personal', name: 'Personale', icon: 'sun', color: '#e8622a', workspaces: [] },
+    { id: 'work', name: 'Lavoro', icon: 'briefcase', color: '#4a87cc', workspaces: [] },
+    { id: 'pro', name: 'Professionale', icon: 'diamond', color: '#8a6bc4', workspaces: [] }
+  ] };
+}
+function normalize(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.environments)) return starter();
+  const envIds = new Set(); const wsIds = new Set();
+  const okId = (id, set, p) => { id = String(id || ''); if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || set.has(id)) id = uid(p); set.add(id); return id; };
+  let environments = raw.environments.filter((e) => e && typeof e === 'object').map((e) => ({
+    id: okId(e.id, envIds, 'env'),
+    name: str(e.name, 40) || 'Ambiente',
+    icon: ENV_ICONS.includes(e.icon) ? e.icon : 'layers',
+    color: hexColor(e.color) || '#e8622a',
+    workspaces: (Array.isArray(e.workspaces) ? e.workspaces : []).map((w) => {
+      const url = cleanUrl(w && w.url); if (!url) return null;
+      return { id: okId(w.id, wsIds, 'ws'), name: str(w.name, 50) || hostOf(url), url, description: str(w.description, 90),
+        group: str(w.group, 30) || 'Generale', icon: sym(w.icon, 3), color: hexColor(w.color) || '#e8622a',
+        favorite: !!w.favorite, lastOpened: Number(w.lastOpened) || 0, openCount: Number(w.openCount) || 0 };
+    }).filter(Boolean)
+  }));
+  if (!environments.length) environments = starter().environments;
+  return { version: 2, view: ['dashboard', 'grid', 'list'].includes(raw.view) ? raw.view : 'dashboard', environments };
+}
+
+/* ───── stato ───── */
+let data = starter();
+let activeId = 'start';
+let selectedGroup = 'Tutti';
+let query = '';
+let dragId = null;
+let modalResolve = null;
+let lastFocus = null;
+let palette = null;
+
+const activeEnv = () => data.environments.find((e) => e.id === activeId) || null;
+const allWs = () => data.environments.flatMap((e) => e.workspaces.map((w) => ({ ...w, _env: e })));
+function findWs(id) { for (const e of data.environments) { const w = e.workspaces.find((x) => x.id === id); if (w) return { env: e, ws: w }; } return null; }
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('#toasts').replaceChildren(t); setTimeout(() => { if (t.isConnected) t.remove(); }, 2600); }
+
+/* ───── salvataggio: archivio privato dell'account, con il browser come riserva ───── */
+let docRef = null; let saveTimer = null; let writing = false; let again = false; let loadTimer = null;
+function setSync(s) {
+  const el = $('#sync'); el.dataset.s = s;
+  $('#syncTxt').textContent = { connecting: 'Sincronizzazione…', cloud: 'Salvato nel tuo account', local: 'Solo in questo browser', slow: 'Account non raggiungibile, salvo qui', error: 'Salvataggio online non riuscito' }[s] || '';
+}
+function readLocal() { try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch { return null; } }
+function writeLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* archivio del browser non disponibile */ } }
+function scheduleCloud() { if (!docRef) return; clearTimeout(saveTimer); saveTimer = setTimeout(flushCloud, 600); }
+async function flushCloud() {
+  saveTimer = null;
+  if (!docRef) return;
+  if (writing) { again = true; return; }
+  writing = true;
+  try { await docRef.set({ config: JSON.parse(JSON.stringify(data)), updatedAt: Date.now() }); setSync('cloud'); }
+  catch (e) { setSync('error'); }
+  finally { writing = false; if (again) { again = false; scheduleCloud(); } }
+}
+function save(rerender = true) { writeLocal(); scheduleCloud(); if (rerender) render(); }
+
+/* ───── disegno ───── */
+function tileHTML(w) { return w.icon ? esc(w.icon) : esc(initials(w.name)); }
+function cardHTML(w, { showEnv = false, drag = false } = {}) {
+  const env = showEnv ? (w._env || (findWs(w.id) || {}).env) : null;
+  return `<article class="card" data-id="${esc(w.id)}" style="--c:${esc(w.color)}" ${drag ? 'draggable="true"' : ''}>
+    <div class="tl"><button class="star${w.favorite ? ' on' : ''}" data-act="fav" aria-label="${w.favorite ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'}" title="Preferito">${svg('star', 16)}</button><button data-act="menu" aria-label="Altre azioni di ${esc(w.name)}" title="Altre azioni">${svg('dots', 16)}</button></div>
+    <div class="tile" aria-hidden="true">${tileHTML(w)}</div>
+    <div class="txt"><h3><a class="wlink" data-id="${esc(w.id)}" href="${esc(w.url)}" target="_blank" rel="noopener noreferrer" draggable="false">${esc(w.name)}</a></h3><p class="sub">${esc(w.description || hostOf(w.url))}</p></div>
+    <div class="meta"><span class="tag">${esc(w.group)}</span>${env ? `<span class="tag">${esc(env.name)}</span>` : ''}</div>
+  </article>`;
+}
+const viewClass = () => (data.view === 'grid' ? 'cards icons' : data.view === 'list' ? 'cards rows' : 'cards');
+const cardsHTML = (items, o) => `<div class="${viewClass()}">${items.map((w) => cardHTML(w, o)).join('')}</div>`;
+const section = (t, n, body) => `<section class="section"><h2>${esc(t)}${n != null ? `<span>${n}</span>` : ''}</h2>${body}</section>`;
+const envIconHTML = (e, s) => svg(e.icon, s);
+
+function renderNav() {
+  $('#nav').innerHTML = `
+    <button class="nav-item${activeId === 'start' ? ' active' : ''}" data-nav="start"><span class="ico" style="--c:var(--accent)">${svg('home', 15)}</span><span class="nav-name">Start</span></button>
+    <div class="label">Ambienti</div>
+    ${data.environments.map((e, i) => `<button class="nav-item${activeId === e.id ? ' active' : ''}" data-nav="${esc(e.id)}" title="Alt+${i + 2}"><span class="ico" style="--c:${esc(e.color)}">${envIconHTML(e, 15)}</span><span class="nav-name">${esc(e.name)}</span><span class="count">${e.workspaces.length}</span></button>`).join('')}
+    <button class="nav-item subtle" data-act="new-env"><span class="ico">${svg('plus', 15)}</span><span class="nav-name">Nuovo ambiente</span></button>`;
+}
+const match = (w) => { const q = query.trim().toLowerCase(); return !q || `${w.name} ${w.description} ${w.url} ${w.group}`.toLowerCase().includes(q); };
+function emptyHTML(title, text, actions) { return `<div class="empty"><h2>${esc(title)}</h2><p>${esc(text)}</p>${actions || ''}</div>`; }
+function onboardingHTML() {
+  return emptyHTML('Costruisci la tua orbita', 'Aggiungi i siti che usi ogni giorno e raggruppali in ambienti. Si aprono in una nuova scheda con un clic.',
+    `<div class="row"><button class="btn primary" data-act="add">${svg('plus', 16)}Aggiungi un workspace</button><button class="btn" data-act="examples">Carica 8 esempi</button></div>`);
+}
+function render() {
+  closeMenu(); renderNav();
+  const env = activeEnv(); const all = allWs();
+  const title = $('#title'); const sub = $('#subtitle');
+  $$('#viewSeg button').forEach((b) => b.classList.toggle('on', b.dataset.view === data.view));
+  $('#btnEditEnv').hidden = !env;
+  const chips = $('#chips'); const content = $('#content');
+  if (env) {
+    title.innerHTML = `<span class="hico" style="--c:${esc(env.color)}">${envIconHTML(env, 20)}</span>${esc(env.name)}`;
+    sub.textContent = `${env.workspaces.length} workspace`;
+    const groups = [...new Set(env.workspaces.map((w) => w.group))];
+    if (selectedGroup !== 'Tutti' && !groups.includes(selectedGroup)) selectedGroup = 'Tutti';
+    chips.innerHTML = groups.length > 1 ? ['Tutti', ...groups].map((g) => `<button class="chip${selectedGroup === g ? ' on' : ''}" data-group="${esc(g)}">${esc(g)}<small>${g === 'Tutti' ? env.workspaces.length : env.workspaces.filter((w) => w.group === g).length}</small></button>`).join('') : '';
+    const items = env.workspaces.filter((w) => selectedGroup === 'Tutti' || w.group === selectedGroup).filter(match);
+    if (!items.length) { content.innerHTML = query ? emptyHTML('Nessun risultato', 'Prova con un altro termine di ricerca.') : env.workspaces.length ? emptyHTML('Gruppo vuoto', 'Scegli un altro gruppo.') : emptyHTML('Questo ambiente è vuoto', 'Aggiungi il primo workspace.', `<div class="row"><button class="btn primary" data-act="add">${svg('plus', 16)}Aggiungi un workspace</button></div>`); return; }
+    content.innerHTML = cardsHTML(items, { drag: selectedGroup === 'Tutti' && !query.trim() });
+    return;
+  }
+  chips.innerHTML = '';
+  const h = new Date().getHours();
+  const greet = h < 5 ? 'Buonanotte' : h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+  const d = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  title.textContent = 'Start';
+  sub.textContent = `${d.charAt(0).toUpperCase()}${d.slice(1)}`;
+  if (!all.length) { content.innerHTML = onboardingHTML(); return; }
+  if (query.trim()) {
+    const items = all.filter(match);
+    content.innerHTML = items.length ? section('Risultati', items.length, cardsHTML(items, { showEnv: true })) : emptyHTML('Nessun risultato', 'Prova con un altro termine di ricerca.');
+    return;
+  }
+  const favs = all.filter((w) => w.favorite);
+  const recent = all.filter((w) => w.lastOpened && !w.favorite).sort((a, b) => b.lastOpened - a.lastOpened).slice(0, 6);
+  let html = `<div class="hero"><svg class="rings" viewBox="0 0 420 420" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="210" cy="210" r="70" stroke-width="1.2"/><circle cx="210" cy="210" r="130" stroke-width="1" stroke-dasharray="3 7"/><circle cx="210" cy="210" r="190" stroke-width=".8"/><circle cx="210" cy="80" r="7" fill="currentColor" stroke="none"/><circle cx="340" cy="210" r="5" fill="currentColor" stroke="none"/><circle cx="118" cy="302" r="6" fill="currentColor" stroke="none"/></svg><h2>${greet}</h2><p>${all.length} workspace in ${data.environments.length} ambienti. Scrivi ${MOD} K per aprirne uno al volo.</p></div>`;
+  if (favs.length) html += section('Preferiti', favs.length, cardsHTML(favs, { showEnv: true }));
+  if (recent.length) html += section('Usati di recente', null, cardsHTML(recent, { showEnv: true }));
+  html += section('Ambienti', data.environments.length, `<div class="envs">${data.environments.map((e) => `<button class="env" data-nav="${esc(e.id)}" style="--c:${esc(e.color)}"><span class="row"><span class="ico" style="--c:${esc(e.color)}">${envIconHTML(e, 18)}</span><span><b>${esc(e.name)}</b><br><span class="s">${e.workspaces.length} workspace</span></span></span><span class="dots">${e.workspaces.slice(0, 8).map((w) => `<i style="--c:${esc(w.color)}">${esc(initials(w.name).slice(0, 1))}</i>`).join('')}</span></button>`).join('')}</div>`);
+  content.innerHTML = html;
+}
+
+/* ───── azioni ───── */
+function toggleFav(id) { const f = findWs(id); if (!f) return; f.ws.favorite = !f.ws.favorite; save(); }
+function duplicate(id) { const f = findWs(id); if (!f) return; const i = f.env.workspaces.indexOf(f.ws); f.env.workspaces.splice(i + 1, 0, { ...f.ws, id: uid(), name: `${f.ws.name} (copia)`, favorite: false, lastOpened: 0, openCount: 0 }); save(); toast('Workspace duplicato'); }
+async function remove(id) {
+  const f = findWs(id); if (!f) return;
+  if (!(await confirmDialog({ title: `Eliminare “${f.ws.name}”?`, text: 'Il workspace sparisce da Orbita. Il sito e il tuo account sul sito non vengono toccati.', ok: 'Elimina', danger: true }))) return;
+  f.env.workspaces = f.env.workspaces.filter((w) => w !== f.ws); save(); toast('Workspace eliminato');
+}
+function moveWs(id, envId) { const f = findWs(id); const t = data.environments.find((e) => e.id === envId); if (!f || !t || f.env === t) return; f.env.workspaces = f.env.workspaces.filter((w) => w !== f.ws); t.workspaces.push(f.ws); save(); toast(`Spostato in “${t.name}”`); }
+function reorder(fromId, toId) {
+  const env = activeEnv(); if (!env || fromId === toId) return;
+  const from = env.workspaces.findIndex((w) => w.id === fromId); if (from < 0) return;
+  const [it] = env.workspaces.splice(from, 1);
+  const to = env.workspaces.findIndex((w) => w.id === toId);
+  env.workspaces.splice(to < 0 ? env.workspaces.length : to, 0, it); save();
+}
+function addExamples() {
+  let n = 0;
+  for (const ex of EXAMPLES) {
+    const env = data.environments[ex.e] || data.environments[0];
+    if (allWs().some((w) => w.url === cleanUrl(ex.u))) continue;
+    env.workspaces.push({ id: uid(), name: ex.n, url: cleanUrl(ex.u), description: '', group: ex.g, icon: '', color: COLORS[(n + ex.e * 2) % COLORS.length], favorite: false, lastOpened: 0, openCount: 0 }); n++;
+  }
+  save(); toast(n ? `${n} esempi aggiunti: modificali o eliminali quando vuoi` : 'Gli esempi ci sono già');
+}
+function wsMenu(id) {
+  const f = findWs(id); if (!f) return [];
+  return [
+    { label: 'Modifica…', run: () => workspaceModal(id) },
+    { label: f.ws.favorite ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti', run: () => toggleFav(id) },
+    { label: 'Duplica', run: () => duplicate(id) },
+    { label: 'Copia indirizzo', run: () => copyText(f.ws.url, 'Indirizzo copiato') },
+    { hr: true },
+    { label: 'Elimina…', cls: 'del', run: () => remove(id) }
+  ];
+}
+function copyText(text, ok) {
+  const done = () => toast(ok);
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch { toast('Copia non riuscita'); } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+
+/* ───── menu a comparsa e finestre ───── */
+function closeMenu() { $('#menuRoot').innerHTML = ''; }
+function openMenu(anchor, items) {
+  const root = $('#menuRoot');
+  root.innerHTML = `<div class="pop" role="menu">${items.map((it, i) => it.hr ? '<hr>' : `<button role="menuitem" data-i="${i}" class="${it.cls || ''}">${esc(it.label)}</button>`).join('')}</div>`;
+  const m = $('.pop', root); const r = anchor.getBoundingClientRect();
+  m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
+  m.style.top = `${r.bottom + 6 + m.offsetHeight > innerHeight ? Math.max(8, r.top - m.offsetHeight - 6) : r.bottom + 6}px`;
+  m.addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (!b) return; closeMenu(); items[Number(b.dataset.i)].run(); });
+  const first = $('button', m); if (first) first.focus();
+}
+function showModal(html) {
+  const root = $('#modalRoot'); lastFocus = document.activeElement;
+  root.innerHTML = `<div class="back"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`; root.hidden = false;
+  const first = $('[autofocus]', root) || $('input,select,button', root); if (first) first.focus();
+}
+function closeModal(result = false) {
+  const root = $('#modalRoot'); root.hidden = true; root.innerHTML = '';
+  const r = modalResolve; modalResolve = null;
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+  if (r) r(result);
+}
+function confirmDialog({ title, text, ok = 'Conferma', danger = false }) {
+  if (modalResolve) closeModal(false);
+  return new Promise((resolve) => {
+    showModal(`<h2>${esc(title)}</h2><p class="lead">${esc(text)}</p><div class="actions"><div class="r"><button class="btn" data-m="no">Annulla</button><button class="btn ${danger ? 'danger-solid' : 'primary'}" data-m="yes" autofocus>${esc(ok)}</button></div></div>`);
+    modalResolve = resolve;
+  });
+}
+$('#modalRoot').addEventListener('mousedown', (e) => { if (e.target.classList.contains('back')) closeModal(false); });
+$('#modalRoot').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; closeModal(b.dataset.m === 'yes'); });
+
+const swatchesHTML = (cur) => `<div class="swatches">${COLORS.map((c) => `<button type="button" class="sw${c.toLowerCase() === String(cur).toLowerCase() ? ' on' : ''}" style="--c:${c}" data-color="${c}" aria-label="Colore ${c}"></button>`).join('')}<input type="color" id="fColorPick" value="${esc(cur)}" aria-label="Colore personalizzato"></div><input type="hidden" id="fColor" value="${esc(cur)}">`;
+function wireSwatches(root) {
+  const hid = $('#fColor', root);
+  const set = (c) => { hid.value = c; $('#fColorPick', root).value = c; $$('.sw', root).forEach((s) => s.classList.toggle('on', s.dataset.color.toLowerCase() === c.toLowerCase())); };
+  root.addEventListener('click', (e) => { const s = e.target.closest('.sw'); if (s) set(s.dataset.color); });
+  $('#fColorPick', root).addEventListener('input', (e) => set(e.target.value));
+}
+function workspaceModal(id) {
+  const f = id ? findWs(id) : null; const w = f ? f.ws : {};
+  const envId = f ? f.env.id : (activeEnv() || data.environments[0]).id;
+  const groups = [...new Set(allWs().map((x) => x.group))];
+  showModal(`<h2>${f ? 'Modifica workspace' : 'Nuovo workspace'}</h2>
+  <form id="wsForm" novalidate>
+    <label class="field"><span>Indirizzo web</span><input id="fUrl" type="text" inputmode="url" placeholder="notion.so oppure https://…" value="${esc(w.url || '')}" autofocus autocomplete="off"></label>
+    <label class="field"><span>Nome</span><input id="fName" type="text" maxlength="50" placeholder="Se vuoto uso il nome del sito" value="${esc(w.name || '')}"></label>
+    <label class="field"><span>Descrizione (facoltativa)</span><input id="fDesc" type="text" maxlength="90" value="${esc(w.description || '')}"></label>
+    <div class="two">
+      <label class="field"><span>Ambiente</span><select id="fEnv">${data.environments.map((e) => `<option value="${esc(e.id)}"${e.id === envId ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>Gruppo</span><input id="fGroup" type="text" maxlength="30" list="groupList" placeholder="Generale" value="${esc(w.group || '')}"><datalist id="groupList">${groups.map((g) => `<option value="${esc(g)}">`).join('')}</datalist></label>
+    </div>
+    <div class="two">
+      <label class="field"><span>Simbolo (facoltativo)</span><input id="fIcon" type="text" maxlength="3" placeholder="Vuoto: iniziali" value="${esc(w.icon || '')}"></label>
+      <div class="field"><span>Colore</span>${swatchesHTML(w.color || COLORS[0])}</div>
+    </div>
+    <div class="err" id="fErr" role="alert"></div>
+    <div class="actions"><div class="r"><button type="button" class="btn" data-m="no">Annulla</button><button type="submit" class="btn primary">${f ? 'Salva' : 'Aggiungi'}</button></div></div>
+  </form>`);
+  const root = $('#modalRoot'); wireSwatches(root);
+  $('#wsForm', root).addEventListener('submit', (e) => {
+    e.preventDefault();
+    const url = cleanUrl($('#fUrl').value);
+    if (!url) { $('#fErr').textContent = 'Inserisci un indirizzo valido, per esempio notion.so'; $('#fUrl').focus(); return; }
+    const target = data.environments.find((x) => x.id === $('#fEnv').value) || data.environments[0];
+    let ws = f ? f.ws : null;
+    if (!ws) { ws = { id: uid(), favorite: false, lastOpened: 0, openCount: 0 }; target.workspaces.push(ws); }
+    else if (f.env !== target) { f.env.workspaces = f.env.workspaces.filter((x) => x !== ws); target.workspaces.push(ws); }
+    Object.assign(ws, { name: str($('#fName').value, 50) || hostOf(url), url, description: str($('#fDesc').value, 90), group: str($('#fGroup').value, 30) || 'Generale', icon: sym($('#fIcon').value, 3), color: $('#fColor').value });
+    closeModal(true); query = ''; $('#search').value = ''; selectedGroup = 'Tutti';
+    save(false); go(target.id); toast(f ? 'Workspace aggiornato' : 'Workspace aggiunto');
+  });
+}
+function envModal(id) {
+  const env = id ? data.environments.find((e) => e.id === id) : null;
+  const icon = env ? env.icon : 'layers'; const color = env ? env.color : COLORS[3];
+  showModal(`<h2>${env ? 'Modifica ambiente' : 'Nuovo ambiente'}</h2><p class="lead">Un ambiente raggruppa i workspace che usi insieme, per esempio Studio o Famiglia.</p>
+  <form id="envForm" novalidate>
+    <label class="field"><span>Nome</span><input id="eName" type="text" maxlength="40" value="${esc(env ? env.name : '')}" placeholder="Es. Studio" autofocus autocomplete="off"></label>
+    <div class="field"><span>Simbolo</span><div class="syms">${ENV_ICONS.map((k) => `<button type="button" data-sym="${k}" class="${k === icon ? 'on' : ''}" aria-label="${k}">${svg(k, 18)}</button>`).join('')}</div><input type="hidden" id="eIcon" value="${esc(icon)}"></div>
+    <div class="field"><span>Colore</span>${swatchesHTML(color)}</div>
+    <div class="err" id="fErr" role="alert"></div>
+    <div class="actions">${env ? '<button type="button" class="btn danger" id="eDel">Elimina ambiente</button>' : '<span></span>'}<div class="r"><button type="button" class="btn" data-m="no">Annulla</button><button type="submit" class="btn primary">${env ? 'Salva' : 'Crea ambiente'}</button></div></div>
+  </form>`);
+  const root = $('#modalRoot'); wireSwatches(root);
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (!b) return; $('#eIcon').value = b.dataset.sym; $$('[data-sym]', root).forEach((x) => x.classList.toggle('on', x === b)); });
+  $('#envForm', root).addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = str($('#eName').value, 40);
+    if (!name) { $('#fErr').textContent = 'Dai un nome all’ambiente.'; $('#eName').focus(); return; }
+    let t = env; if (!t) { t = { id: uid('env'), workspaces: [] }; data.environments.push(t); }
+    Object.assign(t, { name, icon: $('#eIcon').value || 'layers', color: $('#fColor').value });
+    closeModal(true); save(false); go(t.id); toast(env ? 'Ambiente aggiornato' : 'Ambiente creato');
+  });
+  const del = $('#eDel', root);
+  if (del) del.addEventListener('click', async () => {
+    if (data.environments.length === 1) { $('#fErr').textContent = 'Deve rimanere almeno un ambiente.'; return; }
+    const n = env.workspaces.length;
+    if (!(await confirmDialog({ title: `Eliminare l’ambiente “${env.name}”?`, text: n ? `Verranno rimossi anche i suoi ${n} workspace.` : 'L’ambiente è vuoto.', ok: 'Elimina', danger: true }))) return;
+    data.environments = data.environments.filter((x) => x !== env); save(false); go('start'); toast('Ambiente eliminato');
+  });
+}
+
+/* ───── impostazioni e backup ───── */
+async function exportBackup() {
+  const text = JSON.stringify(data, null, 2);
+  const name = `orbita-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  let dl = null; try { dl = window.claude && await window.claude.use('downloads'); } catch { dl = null; }
+  if (dl) { try { await dl.save({ filename: name, data: text }); toast('Backup salvato'); return; } catch (e) { if (e && e.code === 'declined') return; } }
+  copyText(text, 'Backup copiato negli appunti');
+}
+function importBackup(file) {
+  const rd = new FileReader();
+  rd.onerror = () => toast('Impossibile leggere il file');
+  rd.onload = async () => {
+    let j = null; try { j = JSON.parse(String(rd.result)); } catch { /* non valido */ }
+    if (!j || !Array.isArray(j.environments)) { toast('Il file non è un backup di Orbita Workspace'); return; }
+    const next = normalize(j); const n = next.environments.reduce((a, e) => a + e.workspaces.length, 0);
+    closeModal(false);
+    if (!(await confirmDialog({ title: 'Sostituire la configurazione?', text: `Il backup contiene ${next.environments.length} ambienti e ${n} workspace. Quelli attuali verranno sostituiti.`, ok: 'Importa', danger: true }))) return;
+    data = next; save(false); go('start'); toast('Configurazione importata');
+  };
+  rd.readAsText(file);
+}
+function settingsModal() {
+  showModal(`<h2>Impostazioni</h2>
+    <div class="set"><div><b>Salvataggio</b><small id="setSync"></small></div></div>
+    <div class="set"><div><b>Backup</b><small>Ambienti e workspace in un file JSON</small></div><div class="acts"><button class="btn" id="bExp">Esporta</button><button class="btn" id="bImp">Importa</button><input type="file" id="bFile" accept=".json,application/json" hidden></div></div>
+    <div class="set"><div><b>Esempi</b><small>Aggiunge 8 siti di uso comune</small></div><button class="btn" id="bEx">Carica esempi</button></div>
+    <div class="set"><div><b>Ricomincia da zero</b><small>Cancella ambienti e workspace</small></div><button class="btn danger" id="bReset">Azzera</button></div>
+    <dl class="keys"><dt><kbd>${MOD} K</kbd></dt><dd>Ricerca rapida</dd><dt><kbd>/</kbd></dt><dd>Cerca nella pagina</dd><dt><kbd>Alt 1…9</kbd></dt><dd>Start e ambienti</dd><dt><kbd>Esc</kbd></dt><dd>Chiude finestre e menu</dd></dl>
+    <div class="actions"><span></span><div class="r"><button class="btn primary" data-m="no">Fatto</button></div></div>`);
+  const root = $('#modalRoot');
+  $('#setSync', root).textContent = $('#syncTxt').textContent + (docRef ? ' · disponibile su tutti i tuoi dispositivi' : ' · accedi per averlo su tutti i dispositivi');
+  $('#bExp', root).addEventListener('click', exportBackup);
+  $('#bImp', root).addEventListener('click', () => $('#bFile', root).click());
+  $('#bFile', root).addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) importBackup(f); });
+  $('#bEx', root).addEventListener('click', () => { closeModal(false); addExamples(); });
+  $('#bReset', root).addEventListener('click', async () => {
+    closeModal(false);
+    if (!(await confirmDialog({ title: 'Azzerare Orbita Workspace?', text: 'Vengono rimossi tutti gli ambienti e i workspace. Puoi prima esportare un backup.', ok: 'Azzera', danger: true }))) return;
+    data = starter(); save(false); go('start'); toast('Tutto azzerato');
+  });
+}
+
+/* ───── ricerca rapida ───── */
+function fuzzy(q, t) { t = t.toLowerCase(); if (t.startsWith(q)) return 100; const i = t.indexOf(q); if (i >= 0) return 80 - Math.min(i, 30); let p = 0; for (const c of t) { if (c === q[p]) p++; if (p === q.length) return 30; } return 0; }
+function paletteItems(q) {
+  q = q.trim().toLowerCase();
+  const ws = allWs().map((w) => ({ kind: 'ws', w, label: w.name, sub: `${w._env.name} · ${hostOf(w.url)}`, score: q ? Math.max(fuzzy(q, w.name), fuzzy(q, hostOf(w.url)) * 0.8, fuzzy(q, w.group) * 0.6, fuzzy(q, w._env.name) * 0.5) : 1 + (w.lastOpened || 0) / 1e14 }));
+  const cmds = [
+    { kind: 'cmd', label: 'Nuovo workspace…', sub: 'Comando', run: () => workspaceModal(null) },
+    { kind: 'cmd', label: 'Nuovo ambiente…', sub: 'Comando', run: () => envModal(null) },
+    { kind: 'cmd', label: 'Impostazioni', sub: 'Comando', run: settingsModal },
+    { kind: 'cmd', label: 'Vai a Start', sub: 'Naviga', run: () => go('start') },
+    ...data.environments.map((e) => ({ kind: 'cmd', label: `Vai a ${e.name}`, sub: 'Naviga', run: () => go(e.id) }))
+  ].map((c) => ({ ...c, score: q ? fuzzy(q, c.label) * 0.7 : 0.01 }));
+  return [...ws, ...cmds].filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 12);
+}
+function openPalette() {
+  if (palette) { $('#pIn').focus(); return; }
+  if (!$('#modalRoot').hidden) closeModal(false);
+  palette = { sel: 0, items: [] }; lastFocus = document.activeElement;
+  const root = $('#paletteRoot');
+  root.innerHTML = `<div class="back"><div class="pal" role="dialog" aria-label="Ricerca rapida"><input id="pIn" placeholder="Cerca un workspace o un comando…" autocomplete="off" spellcheck="false" aria-label="Ricerca rapida"><div class="pl" id="pList"></div><div class="pf"><span>↑↓ scegli</span><span>↵ apri</span><span>esc chiudi</span></div></div></div>`;
+  root.hidden = false;
+  const input = $('#pIn'); input.focus();
+  const draw = () => {
+    palette.items = paletteItems(input.value);
+    palette.sel = Math.min(palette.sel, Math.max(0, palette.items.length - 1));
+    $('#pList').innerHTML = palette.items.length ? palette.items.map((it, i) => {
+      const cls = `pi${i === palette.sel ? ' sel' : ''}`;
+      if (it.kind === 'ws') return `<a class="${cls}" data-i="${i}" data-id="${esc(it.w.id)}" href="${esc(it.w.url)}" target="_blank" rel="noopener noreferrer" style="--c:${esc(it.w.color)}"><span class="m">${esc(initials(it.w.name))}</span><span class="t">${esc(it.label)}</span><span class="s">${esc(it.sub)}</span></a>`;
+      return `<div class="${cls}" data-i="${i}" role="button" tabindex="-1" style="--c:var(--muted)"><span class="m">›</span><span class="t">${esc(it.label)}</span><span class="s">${esc(it.sub)}</span></div>`;
+    }).join('') : '<div class="pe">Nessun risultato</div>';
+    const s = $('.pi.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
+  };
+  const run = (i) => {
+    const it = palette.items[i]; if (!it) return;
+    if (it.kind === 'ws') { const a = $(`.pi[data-i="${i}"]`); closePalette(false); if (a) a.click(); } else { closePalette(false); it.run(); }
+  };
+  input.addEventListener('input', () => { palette.sel = 0; draw(); });
+  input.addEventListener('keydown', (e) => {
+    const n = Math.max(1, palette.items.length);
+    if (e.key === 'ArrowDown') { e.preventDefault(); palette.sel = (palette.sel + 1) % n; draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); palette.sel = (palette.sel - 1 + n) % n; draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const a = $('.pi.sel'); if (a && a.tagName === 'A') { a.click(); closePalette(false); } else run(palette.sel); }
+  });
+  $('#pList').addEventListener('click', (e) => { const r = e.target.closest('.pi'); if (!r) return; if (r.tagName === 'A') { setTimeout(() => closePalette(false), 0); } else { e.preventDefault(); run(Number(r.dataset.i)); } });
+  $('#pList').addEventListener('mousemove', (e) => { const r = e.target.closest('.pi'); if (r && Number(r.dataset.i) !== palette.sel) { palette.sel = Number(r.dataset.i); $$('.pi').forEach((x) => x.classList.toggle('sel', x === r)); } });
+  root.firstElementChild.addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) closePalette(true); });
+  draw();
+}
+function closePalette(restore = true) { if (!palette) return; palette = null; const r = $('#paletteRoot'); r.hidden = true; r.innerHTML = ''; if (restore && lastFocus && lastFocus.focus) lastFocus.focus(); }
+
+/* ───── navigazione (indirizzo #start oppure #e-<ambiente>) ───── */
+function go(id) {
+  const h = id === 'start' ? 'start' : `e-${id}`;
+  selectedGroup = 'Tutti';
+  if (location.hash === `#${h}`) { activeId = id; render(); } else location.hash = h;
+}
+function fromHash() {
+  const h = location.hash.replace(/^#/, '');
+  const id = h.startsWith('e-') ? h.slice(2) : 'start';
+  activeId = data.environments.some((e) => e.id === id) ? id : 'start';
+  render();
+}
+window.addEventListener('hashchange', () => { selectedGroup = 'Tutti'; fromHash(); });
+
+/* ───── eventi ───── */
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const wl = t.closest('a.wlink, a.pi');
+  if (wl && wl.dataset.id) { const f = findWs(wl.dataset.id); if (f) { f.ws.lastOpened = Date.now(); f.ws.openCount = (f.ws.openCount || 0) + 1; save(false); } return; }
+  if (!t.closest('.pop') && !t.closest('[data-act="menu"]')) closeMenu();
+  const nav = t.closest('[data-nav]'); if (nav) { go(nav.dataset.nav); return; }
+  const grp = t.closest('[data-group]'); if (grp) { selectedGroup = grp.dataset.group; render(); return; }
+  const act = t.closest('[data-act]'); if (!act) return;
+  const card = act.closest('.card'); const id = card && card.dataset.id;
+  switch (act.dataset.act) {
+    case 'fav': toggleFav(id); break;
+    case 'menu': openMenu(act, wsMenu(id)); break;
+    case 'add': workspaceModal(null); break;
+    case 'new-env': envModal(null); break;
+    case 'examples': addExamples(); break;
+    default:
+  }
+});
+document.addEventListener('auxclick', (e) => { if (e.button !== 1) return; const wl = e.target.closest('a.wlink'); if (wl) { const f = findWs(wl.dataset.id); if (f) { f.ws.lastOpened = Date.now(); f.ws.openCount = (f.ws.openCount || 0) + 1; save(false); } } });
+
+document.addEventListener('dragstart', (e) => { const c = e.target.closest && e.target.closest('.card[draggable="true"]'); if (!c) return; dragId = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
+document.addEventListener('dragend', () => { dragId = null; $$('.dragging,.drop-before,.drop').forEach((x) => x.classList.remove('dragging', 'drop-before', 'drop')); });
+document.addEventListener('dragover', (e) => {
+  if (!dragId) return;
+  const c = e.target.closest('.card'); const n = e.target.closest('.nav-item[data-nav]');
+  if (c && c.dataset.id !== dragId) { e.preventDefault(); $$('.drop-before').forEach((x) => x.classList.remove('drop-before')); c.classList.add('drop-before'); }
+  else if (n && n.dataset.nav !== 'start' && n.dataset.nav !== activeId) { e.preventDefault(); $$('.drop').forEach((x) => x.classList.remove('drop')); n.classList.add('drop'); }
+});
+document.addEventListener('drop', (e) => {
+  if (!dragId) return;
+  const c = e.target.closest('.card'); const n = e.target.closest('.nav-item[data-nav]'); const id = dragId; dragId = null;
+  if (c && c.dataset.id !== id) { e.preventDefault(); reorder(id, c.dataset.id); }
+  else if (n && n.dataset.nav !== 'start') { e.preventDefault(); moveWs(id, n.dataset.nav); }
+});
+document.addEventListener('keydown', (e) => {
+  const meta = e.metaKey || e.ctrlKey;
+  if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
+  if (e.key === 'Escape') {
+    if ($('#menuRoot').firstChild) { closeMenu(); return; }
+    if (palette) { closePalette(true); return; }
+    if (!$('#modalRoot').hidden) { closeModal(false); return; }
+    if (query) { query = ''; $('#search').value = ''; render(); }
+    return;
+  }
+  const typing = e.target.closest && e.target.closest('input,select,textarea');
+  if (!typing && e.key === '/' && $('#modalRoot').hidden && !palette) { e.preventDefault(); $('#search').focus(); return; }
+  if (e.altKey && /^Digit[1-9]$/.test(e.code) && $('#modalRoot').hidden && !palette) {
+    const n = Number(e.code.slice(5)); e.preventDefault();
+    if (n === 1) go('start'); else if (data.environments[n - 2]) go(data.environments[n - 2].id);
+  }
+});
+$('#search').addEventListener('input', (e) => { query = e.target.value; render(); });
+$('#viewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-view]'); if (b) { data.view = b.dataset.view; save(); } });
+$('#btnAdd').addEventListener('click', () => workspaceModal(null));
+$('#btnEditEnv').addEventListener('click', () => { const env = activeEnv(); if (env) envModal(env.id); });
+$('#btnPalette').addEventListener('click', openPalette);
+$('#btnSettings').addEventListener('click', settingsModal);
+
+/* ───── avvio ───── */
+async function connectAccount() {
+  const claude = window.claude;
+  if (!claude || !claude.use) return;
+  try {
+    const user = await claude.use('user'); const db = await claude.use('db');
+    const id = user ? await user.id() : null;
+    if (!db || !id) return;
+    docRef = db.doc(`data/users/${id}/orbita`);
+  } catch { docRef = null; return; }
+  setSync('connecting');
+  loadTimer = setTimeout(() => setSync('slow'), 10000);
+  docRef.onSnapshot((snap) => {
+    if (snap.metadata && snap.metadata.hasPendingWrites) return;
+    if (snap.exists) {
+      clearTimeout(loadTimer);
+      const remote = normalize((snap.data() || {}).config);
+      if (JSON.stringify(remote) !== JSON.stringify(normalize(data)) && !saveTimer && !writing) { data = remote; writeLocal(); fromHash(); }
+      if (!snap.metadata.fromCache) setSync('cloud');
+    } else if (snap.metadata && !snap.metadata.fromCache) {
+      clearTimeout(loadTimer); flushCloud();
+    }
+  }, () => { clearTimeout(loadTimer); setSync('error'); });
+}
+$$('[data-i]').forEach((el) => { el.innerHTML = svg(el.dataset.i, Number(el.dataset.s) || 18); });
+$('#kPal').textContent = `${MOD} K`;
+const local = readLocal(); if (local) data = normalize(local);
+fromHash();
+setSync('local');
+connectAccount();
+})();
+</script>
+
+</body></html>
